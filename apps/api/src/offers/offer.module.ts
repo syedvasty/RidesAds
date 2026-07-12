@@ -1,0 +1,1 @@
+import { Module } from '@nestjs/common';import { AuthModule } from '../auth/auth.module';import { PrismaService } from '../prisma.service';import { OfferController } from './offer.controller';import { OfferService } from './offer.service';@Module({imports:[AuthModule],controllers:[OfferController],providers:[OfferService,PrismaService]})export class OfferModule{}

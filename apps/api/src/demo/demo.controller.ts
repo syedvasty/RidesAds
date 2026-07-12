@@ -1,0 +1,2 @@
+import { Controller,Post,UseGuards } from '@nestjs/common';import { ApiBearerAuth,ApiTags } from '@nestjs/swagger';import { JwtAuthGuard } from '../auth/jwt-auth.guard';import { Roles } from '../auth/roles.decorator';import { RolesGuard } from '../auth/roles.guard';import { DemoService } from './demo.service';
+@ApiTags('demo')@ApiBearerAuth()@Controller('admin/demo')@UseGuards(JwtAuthGuard,RolesGuard)@Roles('ADMIN','SUPER_ADMIN')export class DemoController{constructor(private readonly demo:DemoService){}@Post('simulate')simulate(){return this.demo.simulate()}}
