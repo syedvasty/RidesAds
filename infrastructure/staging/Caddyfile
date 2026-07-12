@@ -1,0 +1,23 @@
+{$STAGING_ADVERTISER_DOMAIN} {
+  encode zstd gzip
+  basic_auth {
+    {$STAGING_USERNAME} {$STAGING_PASSWORD_HASH}
+  }
+  reverse_proxy advertiser-web:3000
+}
+
+{$STAGING_ADMIN_DOMAIN} {
+  encode zstd gzip
+  basic_auth {
+    {$STAGING_USERNAME} {$STAGING_PASSWORD_HASH}
+  }
+  reverse_proxy admin-web:3000
+}
+
+{$STAGING_API_DOMAIN} {
+  encode zstd gzip
+  basic_auth {
+    {$STAGING_USERNAME} {$STAGING_PASSWORD_HASH}
+  }
+  reverse_proxy api:4000
+}

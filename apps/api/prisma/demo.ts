@@ -1,0 +1,2 @@
+import { NestFactory } from '@nestjs/core';import { AppModule } from '../src/app.module';import { DemoService } from '../src/demo/demo.service';
+async function main(){const app=await NestFactory.createApplicationContext(AppModule,{logger:false});try{const result=await app.get(DemoService).simulate();console.log(JSON.stringify(result,null,2))}finally{await app.close()}}main().catch(error=>{console.error(error);process.exitCode=1});

@@ -1,0 +1,25 @@
+package com.ridesads.common
+
+import com.squareup.moshi.JsonClass
+
+@JsonClass(generateAdapter = false) data class RegisterDeviceRequest(val installId:String,val type:String,val name:String,val publicKey:String?=null)
+@JsonClass(generateAdapter = false) data class RegisteredDevice(val id:String,val installId:String,val status:String)
+@JsonClass(generateAdapter = false) data class ClaimPairingRequest(val code:String,val token:String)
+@JsonClass(generateAdapter = false) data class PairingResponse(val pairingId:String,val device:RegisteredDevice,val deviceToken:String,val authorizationScheme:String)
+@JsonClass(generateAdapter = false) data class ManifestResponse(val version:String,val activeRideSessionId:String?=null,val unchanged:Boolean,val generatedAt:String,val expiresAt:String,val policy:PlaylistPolicy?=null,val playlist:List<ContentItemDto>)
+@JsonClass(generateAdapter = false) data class PlaylistPolicy(val advertisingPercent:Int,val minimumAdSpacingItems:Int,val maxCreativeRepeatsPerHour:Int,val videoMuted:Boolean)
+@JsonClass(generateAdapter = false) data class ContentItemDto(val id:String,val kind:String,val campaignId:String?=null,val creativeId:String?=null,val title:String,val durationSeconds:Int,val body:String?=null,val mediaUrl:String?=null,val destinationUrl:String?=null,val muted:Boolean=true)
+@JsonClass(generateAdapter = false) data class LocationDto(val latitude:Double,val longitude:Double,val accuracyMeters:Double?)
+@JsonClass(generateAdapter = false) data class HeartbeatRequest(val foreground:Boolean,val screenActive:Boolean,val charging:Boolean,val isPlaying:Boolean,val batteryPercent:Int,val network:String,val gpsEnabled:Boolean,val locationPermission:Boolean,val appVersion:String,val location:LocationDto?,val integrity:Map<String,Any> = emptyMap())
+@JsonClass(generateAdapter = false) data class TelemetryItem(val idempotencyKey:String,val type:String,val occurredAt:String,val rideSessionId:String?=null,val payload:Map<String,Any?>)
+@JsonClass(generateAdapter = false) data class TelemetryBatch(val events:List<TelemetryItem>)
+@JsonClass(generateAdapter = false) data class TelemetryResult(val accepted:Int,val received:Int,val duplicates:Int,val serverTime:String)
+@JsonClass(generateAdapter = false) data class LoginRequest(val email:String,val password:String)
+@JsonClass(generateAdapter = false) data class RefreshRequest(val refreshToken:String)
+@JsonClass(generateAdapter = false) data class AuthTokens(val accessToken:String,val refreshToken:String,val tokenType:String,val expiresIn:Int)
+@JsonClass(generateAdapter = false) data class DriverProfileRequest(val legalFirstName:String,val legalLastName:String,val phone:String,val ridesharePlatform:String,val agreementAccepted:Boolean,val vehicle:VehicleRequest)
+@JsonClass(generateAdapter = false) data class VehicleRequest(val make:String,val model:String,val year:Int,val color:String,val licensePlate:String,val state:String)
+@JsonClass(generateAdapter = false) data class DriverDocumentRequest(val type:String,val fileName:String,val mimeType:String,val sizeBytes:Int)
+@JsonClass(generateAdapter = false) data class StartRideRequest(val displayDeviceId:String)
+@JsonClass(generateAdapter = false) data class SupportTicketRequest(val category:String,val subject:String,val message:String)
+@JsonClass(generateAdapter = false) data class PairingRequest(val deviceId:String)

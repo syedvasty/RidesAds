@@ -1,0 +1,5 @@
+import type { MoneyOperation,ProviderResult } from './payment.provider';
+export interface PayoutProvider{createPayout(input:MoneyOperation&{destinationReference:string}):Promise<ProviderResult>;reconcile(providerPayoutId:string):Promise<ProviderResult>}
+export class ManualPayoutProvider implements PayoutProvider{async createPayout(input:MoneyOperation&{destinationReference:string}){return{providerId:`manual-${input.idempotencyKey}`,status:'PENDING' as const}}async reconcile(providerPayoutId:string){return{providerId:providerPayoutId,status:'PENDING' as const}}}
+export class DisabledStripeConnectProvider implements PayoutProvider{async createPayout():Promise<never>{throw new Error('Stripe Connect payouts are disabled until platform approval and account onboarding are complete')}async reconcile():Promise<never>{throw new Error('Stripe Connect payouts are disabled')}}
+export class DisabledAchProvider implements PayoutProvider{async createPayout():Promise<never>{throw new Error('ACH provider is not configured')}async reconcile():Promise<never>{throw new Error('ACH provider is not configured')}}

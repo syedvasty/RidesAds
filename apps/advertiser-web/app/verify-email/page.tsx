@@ -1,0 +1,4 @@
+'use client';
+import Link from 'next/link'; import {useSearchParams} from 'next/navigation'; import {Suspense,useEffect,useState} from 'react';
+function Verify(){const params=useSearchParams();const[state,setState]=useState('Verifying your email…');useEffect(()=>{const token=params.get('token');if(!token){setState('The verification link is incomplete.');return}fetch('/api/account/confirm-verification',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token})}).then(response=>setState(response.ok?'Email verified. You can now sign in.':'This verification link is invalid or expired.')).catch(()=>setState('Verification is temporarily unavailable.'))},[params]);return <><h1>{state}</h1><Link href="/login">Go to sign in</Link></>}
+export default function VerifyEmail(){return <main className="login-page"><section className="login-card"><Suspense fallback={<h1>Loading…</h1>}><Verify/></Suspense></section></main>}

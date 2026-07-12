@@ -1,0 +1,28 @@
+.review-list { display: grid; gap: 18px; margin-top: 34px; }
+.review-card { display: grid; gap: 18px; }
+.review-heading { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; }
+.review-heading strong { color: var(--teal); }
+.review-card label, .creative-reviews label, .campaign-decision label { font-weight: 700; }
+.review-card textarea { display: block; width: 100%; min-height: 88px; resize: vertical; margin-top: 8px; border: 1px solid #38516d; border-radius: 10px; background: #071421; color: #fff; padding: 13px 14px; font: inherit; }
+.review-card textarea:focus-visible { outline: 3px solid #8ac2ff; outline-offset: 3px; }
+.danger-button { background: #a9283e; }
+.creative-reviews { display: grid; gap: 12px; }
+.creative-reviews > article { display: grid; gap: 12px; background: #0a1726; border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.creative-reviews a { color: #8ac2ff; }
+.campaign-decision { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 20px; }
+.evidence-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.evidence-grid span { background: #0a1726; border: 1px solid var(--line); border-radius: 10px; padding: 13px; color: var(--muted); }
+.evidence-grid b { color: #fff; }
+details { background: #081523; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+summary { cursor: pointer; font-weight: 700; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; color: #b9cbe0; }
+.fraud-layout { display: grid; grid-template-columns: 1.2fr .8fr; gap: 18px; margin-top: 34px; align-items: flex-start; }
+.review-list.compact { margin-top: 20px; }
+.review-list.compact > article { border-bottom: 1px solid var(--line); padding-bottom: 20px; }
+.rule-list { display: grid; gap: 14px; margin-top: 20px; }
+.rule-list > article { display: grid; gap: 10px; background: #0a1726; border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.rule-list input[type="number"] { width: 100%; border: 1px solid #38516d; border-radius: 10px; background: #071421; color: #fff; padding: 11px; font: inherit; }
+.rule-list textarea { width: 100%; min-height: 72px; resize: vertical; border: 1px solid #38516d; border-radius: 10px; background: #071421; color: #fff; padding: 11px; font: inherit; }
+@media (max-width: 1000px) { .fraud-layout { grid-template-columns: 1fr; } }
+@media (max-width: 650px) { .review-heading { flex-direction: column; } }
+@media (max-width: 650px) { .evidence-grid { grid-template-columns: 1fr; } }
