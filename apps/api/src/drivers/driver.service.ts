@@ -2,12 +2,14 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../prisma.service';
 import { AddDriverDocumentDto, UpdateDriverProfileDto } from './driver.dto';
 import { randomUUID } from 'node:crypto';
+import { StorageService } from '../storage/storage.service';
+import { QueueService } from '../queue/queue.service';
 
 const REQUIRED_DOCUMENTS = ['DRIVER_LICENSE','VEHICLE_REGISTRATION','INSURANCE','RIDESHARE_PROFILE'];
 
 @Injectable()
 export class DriverService {
-  constructor(private readonly db: PrismaService) {}
+  constructor(private readonly db: PrismaService, private readonly storage: StorageService, private readonly queue: QueueService) {}
   async getMe(userId: string) {
     return this.db.driverProfile.findUnique({ where: { userId }, include: { vehicles: true, verifications: { include: { documents: true, history: true }, orderBy: { createdAt: 'desc' }, take: 1 }, devices: true } });
   }
@@ -30,8 +32,9 @@ export class DriverService {
     if (!['DRAFT','ADDITIONAL_INFO_REQUIRED'].includes(verification.status)) throw new BadRequestException('Documents cannot be changed during review');
     const storageKey = `drivers/${profile.id}/verification/${verification.id}/${randomUUID()}-${dto.fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
     const document = await this.db.driverDocument.create({ data: { verificationId: verification.id, type: dto.type, storageKey, mimeType: dto.mimeType, sizeBytes: dto.sizeBytes } });
-    return { document, upload: { method: 'PUT', url: `${process.env.S3_ENDPOINT ?? 'http://localhost:9000'}/${process.env.S3_BUCKET ?? 'ridesads-private'}/${storageKey}`, expiresInSeconds: 900, mock: true } };
+    return { document, upload: await this.storage.signedUpload(storageKey, dto.mimeType, dto.sizeBytes) };
   }
+  async completeDocument(userId:string,id:string){const document=await this.db.driverDocument.findFirst({where:{id,verification:{driver:{userId}}}});if(!document)throw new NotFoundException('Driver document not found');const object=await this.storage.inspect(document.storageKey);if(object.sizeBytes!==document.sizeBytes||object.contentType!==document.mimeType)throw new BadRequestException('Uploaded document metadata does not match');const updated=await this.db.driverDocument.update({where:{id},data:{scanStatus:'QUEUED_FOR_SCAN'}});await this.queue.enqueue('MEDIA_INSPECTION',{subjectType:'DRIVER_DOCUMENT',subjectId:id},`media:driver-document:${id}`);return updated;}
   async submit(userId: string) {
     const profile = await this.db.driverProfile.findUnique({ where: { userId }, include: { vehicles: true, verifications: { include: { documents: true }, orderBy: { createdAt: 'desc' }, take: 1 } } });
     if (!profile || !profile.agreementAcceptedAt || !profile.vehicles.length) throw new BadRequestException('Profile, vehicle and agreement are required');
@@ -40,6 +43,7 @@ export class DriverService {
     const present = new Set(verification.documents.map(document => document.type));
     const missing = REQUIRED_DOCUMENTS.filter(type => !present.has(type));
     if (missing.length) throw new BadRequestException(`Missing required documents: ${missing.join(', ')}`);
+    const unsafe=verification.documents.filter(document=>document.scanStatus!=='CLEAN');if(unsafe.length)throw new BadRequestException('Every document must pass security scanning before submission');
     return this.db.$transaction(async tx => {
       const updated = await tx.driverVerification.update({ where: { id: verification.id }, data: { status: 'SUBMITTED', submittedAt: new Date(), reviewReason: null } });
       await tx.verificationAudit.create({ data: { verificationId: verification.id, fromStatus: verification.status, toStatus: 'SUBMITTED', actorUserId: userId } });

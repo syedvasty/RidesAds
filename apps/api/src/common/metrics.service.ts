@@ -1,0 +1,9 @@
+import { Injectable } from '@nestjs/common';
+
+const label=(value:string)=>value.replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\n/g,'\\n');
+@Injectable()
+export class MetricsService {
+  private readonly requests=new Map<string,{count:number;durationMs:number}>();
+  observe(method:string,path:string,status:number,durationMs:number){const normalized=path.split('?')[0].replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi,':id').replace(/\/\d+(?=\/|$)/g,'/:id');const key=JSON.stringify([method,normalized,String(Math.floor(status/100))+'xx']);const current=this.requests.get(key)??{count:0,durationMs:0};current.count++;current.durationMs+=durationMs;this.requests.set(key,current)}
+  render(queueCounts:Record<string,number>={}){const lines=['# HELP ridesads_http_requests_total Completed HTTP requests.','# TYPE ridesads_http_requests_total counter'];for(const [key,value] of this.requests){const [method,path,status]=JSON.parse(key) as string[];lines.push(`ridesads_http_requests_total{method="${label(method)}",path="${label(path)}",status="${label(status)}"} ${value.count}`)}lines.push('# HELP ridesads_http_request_duration_ms_total Cumulative request duration in milliseconds.','# TYPE ridesads_http_request_duration_ms_total counter');for(const [key,value] of this.requests){const [method,path,status]=JSON.parse(key) as string[];lines.push(`ridesads_http_request_duration_ms_total{method="${label(method)}",path="${label(path)}",status="${label(status)}"} ${value.durationMs}`)}lines.push('# HELP ridesads_queue_jobs BullMQ jobs by state.','# TYPE ridesads_queue_jobs gauge');for(const [state,count] of Object.entries(queueCounts))lines.push(`ridesads_queue_jobs{state="${label(state)}"} ${count}`);lines.push(`# TYPE process_uptime_seconds gauge`,`process_uptime_seconds ${process.uptime()}`,`# TYPE process_resident_memory_bytes gauge`,`process_resident_memory_bytes ${process.memoryUsage().rss}`);return lines.join('\n')+'\n'}
+}

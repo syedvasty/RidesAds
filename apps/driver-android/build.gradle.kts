@@ -1,9 +1,23 @@
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android"); id("org.jetbrains.kotlin.plugin.compose") }
-android { namespace="com.ridesads.driver"; compileSdk=35
-  defaultConfig { applicationId="com.ridesads.driver"; minSdk=26; targetSdk=35; versionCode=1; versionName="0.1.0"; testInstrumentationRunner="androidx.test.runner.AndroidJUnitRunner"; buildConfigField("String","API_BASE_URL","\"https://api-staging.ridesads.example/\"") }
-  buildFeatures { compose=true; buildConfig=true }
-  compileOptions { sourceCompatibility=JavaVersion.VERSION_17; targetCompatibility=JavaVersion.VERSION_17 }
-  kotlinOptions { jvmTarget="17" }
+
+val releaseStoreFile = System.getenv("RIDESADS_ANDROID_KEYSTORE_PATH")
+val releaseStorePassword = System.getenv("RIDESADS_ANDROID_KEYSTORE_PASSWORD")
+val releaseKeyAlias = System.getenv("RIDESADS_ANDROID_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("RIDESADS_ANDROID_KEY_PASSWORD")
+
+android {
+  namespace = "com.ridesads.driver"; compileSdk = 35
+  defaultConfig { applicationId = "com.ridesads.driver"; minSdk = 26; targetSdk = 35; versionCode = 10000; versionName = "1.0.0"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
+  flavorDimensions += "environment"
+  productFlavors {
+    create("staging") { dimension = "environment"; applicationIdSuffix = ".staging"; versionNameSuffix = "-staging"; buildConfigField("String","API_BASE_URL","\"${providers.gradleProperty("RIDESADS_STAGING_API_BASE_URL").orElse("https://staging-api.ridesads.invalid/").get()}\"") }
+    create("production") { dimension = "environment"; buildConfigField("String","API_BASE_URL","\"${providers.gradleProperty("RIDESADS_API_BASE_URL").orElse("https://api.ridesads.invalid/").get()}\"") }
+  }
+  signingConfigs { if (releaseStoreFile != null && releaseStorePassword != null && releaseKeyAlias != null && releaseKeyPassword != null) create("release") { storeFile = file(releaseStoreFile); storePassword = releaseStorePassword; keyAlias = releaseKeyAlias; keyPassword = releaseKeyPassword } }
+  buildTypes { getByName("release") { isMinifyEnabled = true; isShrinkResources = true; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"),"proguard-rules.pro"); signingConfig = signingConfigs.findByName("release") } }
+  buildFeatures { compose = true; buildConfig = true }
+  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+  kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
   implementation(project(":common")); implementation("androidx.core:core-ktx:1.15.0"); implementation("androidx.activity:activity-compose:1.10.1")

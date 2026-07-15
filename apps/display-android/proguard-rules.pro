@@ -1,0 +1,4 @@
+-keepattributes Signature,*Annotation*
+-keep class com.ridesads.common.** { *; }
+-keep class * extends androidx.room.RoomDatabase
+-dontwarn javax.annotation.**

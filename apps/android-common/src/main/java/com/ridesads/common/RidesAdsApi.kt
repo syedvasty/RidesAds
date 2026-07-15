@@ -8,7 +8,8 @@ interface RidesAdsApi {
   @POST("api/v1/auth/logout") suspend fun logout(@Body request:RefreshRequest)
   @GET("api/v1/drivers/me") suspend fun driverProfile():Map<String,Any?>
   @PUT("api/v1/drivers/me") suspend fun updateDriver(@Body request:DriverProfileRequest):Map<String,Any?>
-  @POST("api/v1/drivers/me/documents") suspend fun addDriverDocument(@Body request:DriverDocumentRequest):Map<String,Any?>
+  @POST("api/v1/drivers/me/documents") suspend fun addDriverDocument(@Body request:DriverDocumentRequest):DriverDocumentRegistration
+  @POST("api/v1/drivers/me/documents/{id}/upload-complete") suspend fun completeDriverDocument(@Path("id") id:String):Map<String,Any?>
   @POST("api/v1/drivers/me/verification/submit") suspend fun submitDriverVerification():Map<String,Any?>
   @GET("api/v1/devices/mine") suspend fun driverDevices():List<Map<String,Any?>>
   @POST("api/v1/devices/pairings") suspend fun createDriverPairing(@Body request:PairingRequest):Map<String,Any?>

@@ -1,0 +1,3 @@
+-keepattributes Signature,*Annotation*
+-keep class com.ridesads.common.** { *; }
+-dontwarn javax.annotation.**

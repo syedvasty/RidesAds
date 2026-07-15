@@ -10,5 +10,26 @@ export function reviewUpstreamPath(parts: string[], method: string) {
   if (parts.length === 2 && parts[0] === 'fraud' && ['flags','rules'].includes(parts[1]) && method === 'GET') return `/admin/fraud/${parts[1]}`;
   if (parts.length === 4 && parts[0] === 'fraud' && parts[1] === 'flags' && uuid.test(parts[2]) && parts[3] === 'review' && method === 'POST') return `/admin/fraud/flags/${parts[2]}/review`;
   if (parts.length === 3 && parts[0] === 'fraud' && parts[1] === 'rules' && /^[A-Z0-9_:-]{1,80}$/.test(parts[2]) && method === 'PATCH') return `/admin/fraud/rules/${encodeURIComponent(parts[2])}`;
+  if (parts.length === 1 && parts[0] === 'payouts' && ['GET','POST'].includes(method)) return '/financial-operations/admin/payouts';
+  if (parts.length === 3 && parts[0] === 'payouts' && uuid.test(parts[1]) && parts[2] === 'approve' && method === 'POST') return `/financial-operations/admin/payouts/${parts[1]}/approve`;
+  if (parts.length === 2 && parts[0] === 'payouts' && parts[1] === 'reconcile' && method === 'POST') return '/financial-operations/admin/reconciliation/run';
+  if (parts.length === 1 && parts[0] === 'support' && method === 'GET') return '/support/admin/tickets';
+  if (parts.length === 2 && parts[0] === 'support' && uuid.test(parts[1]) && method === 'PATCH') return `/support/admin/tickets/${parts[1]}`;
+  if (parts.length === 3 && parts[0] === 'support' && uuid.test(parts[1]) && ['replies','notes'].includes(parts[2]) && method === 'POST') return `/support/admin/tickets/${parts[1]}/${parts[2]}`;
+  if (parts.length === 3 && parts[0] === 'support' && uuid.test(parts[1]) && parts[2] === 'attachments' && method === 'POST') return `/support/admin/tickets/${parts[1]}/attachments`;
+  if (parts.length === 5 && parts[0] === 'support' && uuid.test(parts[1]) && parts[2] === 'attachments' && uuid.test(parts[3]) && parts[4] === 'upload-complete' && method === 'POST') return `/support/admin/tickets/${parts[1]}/attachments/${parts[3]}/upload-complete`;
+  if (parts.length === 2 && parts[0] === 'payments' && uuid.test(parts[1]) && method === 'GET') return `/financial-operations/admin/payments/${parts[1]}`;
+  if (parts.length === 3 && parts[0] === 'payments' && uuid.test(parts[1]) && parts[2] === 'refund' && method === 'POST') return `/financial-operations/admin/payments/${parts[1]}/refund`;
+  if (parts.length === 3 && parts[0] === 'earnings' && uuid.test(parts[1]) && parts[2] === 'reverse' && method === 'POST') return `/financial-operations/admin/earnings/${parts[1]}/reverse`;
+  if (parts.length === 1 && ['payments','earnings'].includes(parts[0]) && method === 'GET') return `/financial-operations/admin/${parts[0]}`;
+  if (parts.length === 1 && parts[0] === 'integrations' && method === 'GET') return '/admin/integrations/status';
+  if (parts.length === 1 && ['overview','audit-logs','devices','advertisers','feature-flags','platform.csv'].includes(parts[0]) && method === 'GET') return `/admin/reports/${parts[0]}`;
+  if (parts.length === 3 && parts[0] === 'devices' && uuid.test(parts[1]) && parts[2] === 'revoke' && method === 'DELETE') return `/admin/reports/devices/${parts[1]}/revoke`;
+  if (parts.length === 2 && parts[0] === 'feature-flags' && /^[a-z0-9_.-]{2,80}$/.test(parts[1]) && method === 'PATCH') return `/admin/reports/feature-flags/${encodeURIComponent(parts[1])}`;
+  if (parts.length === 2 && parts[0] === 'privacy' && parts[1] === 'legal-holds' && ['GET','POST'].includes(method)) return '/admin/privacy/legal-holds';
+  if (parts.length === 3 && parts[0] === 'privacy' && parts[1] === 'legal-holds' && uuid.test(parts[2]) && method === 'DELETE') return `/admin/privacy/legal-holds/${parts[2]}`;
+  if (parts.length === 3 && parts[0] === 'privacy' && parts[1] === 'retention' && parts[2] === 'run' && method === 'POST') return '/admin/privacy/retention/run';
+  if (parts.length === 2 && parts[0] === 'queue' && ['health','failed'].includes(parts[1]) && method === 'GET') return `/admin/queue/${parts[1]}`;
+  if (parts.length === 4 && parts[0] === 'queue' && parts[1] === 'failed' && /^[a-zA-Z0-9:_-]{1,160}$/.test(parts[2]) && parts[3] === 'replay' && method === 'POST') return `/admin/queue/failed/${encodeURIComponent(parts[2])}/replay`;
   return null;
 }

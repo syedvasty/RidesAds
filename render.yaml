@@ -1,0 +1,171 @@
+services:
+  - type: keyvalue
+    name: ridesads-keyvalue
+    region: oregon
+    plan: starter
+    ipAllowList: []
+    maxmemoryPolicy: noeviction
+    persistenceMode: journal-snapshot
+
+  - type: web
+    name: ridesads-api
+    runtime: node
+    region: oregon
+    plan: starter
+    rootDir: .
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm db:generate && pnpm --filter @ridesads/api build
+    preDeployCommand: pnpm db:migrate:deploy
+    startCommand: pnpm --filter @ridesads/api start
+    healthCheckPath: /ready
+    autoDeployTrigger: checksPass
+    maxShutdownDelaySeconds: 60
+    envVars:
+      - fromGroup: ridesads-runtime
+      - { key: S3_BUCKET, sync: false }
+      - { key: S3_REGION, sync: false }
+      - { key: S3_ENDPOINT, sync: false }
+      - { key: AWS_ACCESS_KEY_ID, sync: false }
+      - { key: AWS_SECRET_ACCESS_KEY, sync: false }
+      - { key: MALWARE_SCANNER_URL, sync: false }
+      - { key: MALWARE_SCANNER_API_KEY, sync: false }
+      - { key: MEDIA_PROCESSOR_URL, sync: false }
+      - { key: MEDIA_PROCESSOR_API_KEY, sync: false }
+      - { key: EMAIL_PROVIDER_API_KEY, sync: false }
+      - { key: EMAIL_FROM_ADDRESS, sync: false }
+      - key: DATABASE_URL
+        fromDatabase: { name: ridesads-postgres, property: connectionString }
+      - key: REDIS_URL
+        fromService: { name: ridesads-keyvalue, type: keyvalue, property: connectionString }
+      - key: ADVERTISER_ORIGIN_HOST
+        fromService: { name: ridesads-advertiser, type: web, envVarKey: RENDER_EXTERNAL_HOSTNAME }
+      - key: ADMIN_ORIGIN_HOST
+        fromService: { name: ridesads-admin, type: web, envVarKey: RENDER_EXTERNAL_HOSTNAME }
+      - key: ADVERTISER_PUBLIC_HOST
+        fromService: { name: ridesads-advertiser, type: web, envVarKey: RENDER_EXTERNAL_HOSTNAME }
+
+  - type: worker
+    name: ridesads-worker
+    runtime: node
+    region: oregon
+    plan: starter
+    rootDir: .
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm db:generate && pnpm --filter @ridesads/api build
+    startCommand: pnpm --filter @ridesads/api start:worker
+    autoDeployTrigger: checksPass
+    maxShutdownDelaySeconds: 120
+    envVars:
+      - fromGroup: ridesads-runtime
+      - { key: S3_BUCKET, fromService: { name: ridesads-api, type: web, envVarKey: S3_BUCKET } }
+      - { key: S3_REGION, fromService: { name: ridesads-api, type: web, envVarKey: S3_REGION } }
+      - { key: S3_ENDPOINT, fromService: { name: ridesads-api, type: web, envVarKey: S3_ENDPOINT } }
+      - { key: AWS_ACCESS_KEY_ID, fromService: { name: ridesads-api, type: web, envVarKey: AWS_ACCESS_KEY_ID } }
+      - { key: AWS_SECRET_ACCESS_KEY, fromService: { name: ridesads-api, type: web, envVarKey: AWS_SECRET_ACCESS_KEY } }
+      - { key: MALWARE_SCANNER_URL, fromService: { name: ridesads-api, type: web, envVarKey: MALWARE_SCANNER_URL } }
+      - { key: MALWARE_SCANNER_API_KEY, fromService: { name: ridesads-api, type: web, envVarKey: MALWARE_SCANNER_API_KEY } }
+      - { key: MEDIA_PROCESSOR_URL, fromService: { name: ridesads-api, type: web, envVarKey: MEDIA_PROCESSOR_URL } }
+      - { key: MEDIA_PROCESSOR_API_KEY, fromService: { name: ridesads-api, type: web, envVarKey: MEDIA_PROCESSOR_API_KEY } }
+      - { key: EMAIL_PROVIDER_API_KEY, fromService: { name: ridesads-api, type: web, envVarKey: EMAIL_PROVIDER_API_KEY } }
+      - { key: EMAIL_FROM_ADDRESS, fromService: { name: ridesads-api, type: web, envVarKey: EMAIL_FROM_ADDRESS } }
+      - key: DATABASE_URL
+        fromDatabase: { name: ridesads-postgres, property: connectionString }
+      - key: REDIS_URL
+        fromService: { name: ridesads-keyvalue, type: keyvalue, property: connectionString }
+      - { key: WORKER_CONCURRENCY, value: "2" }
+
+  - type: web
+    name: ridesads-advertiser
+    runtime: node
+    region: oregon
+    plan: starter
+    rootDir: .
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @ridesads/advertiser-web build
+    startCommand: pnpm --filter @ridesads/advertiser-web exec next start -p $PORT
+    healthCheckPath: /login
+    autoDeployTrigger: checksPass
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - key: API_INTERNAL_HOSTPORT
+        fromService: { name: ridesads-api, type: web, property: hostport }
+
+  - type: cron
+    name: ridesads-retention
+    runtime: node
+    region: oregon
+    plan: starter
+    rootDir: .
+    schedule: "0 3 * * *"
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm db:generate && pnpm --filter @ridesads/api build
+    startCommand: pnpm privacy:retention
+    autoDeployTrigger: checksPass
+    envVars:
+      - fromGroup: ridesads-runtime
+      - { key: S3_BUCKET, fromService: { name: ridesads-api, type: web, envVarKey: S3_BUCKET } }
+      - { key: S3_REGION, fromService: { name: ridesads-api, type: web, envVarKey: S3_REGION } }
+      - { key: S3_ENDPOINT, fromService: { name: ridesads-api, type: web, envVarKey: S3_ENDPOINT } }
+      - { key: AWS_ACCESS_KEY_ID, fromService: { name: ridesads-api, type: web, envVarKey: AWS_ACCESS_KEY_ID } }
+      - { key: AWS_SECRET_ACCESS_KEY, fromService: { name: ridesads-api, type: web, envVarKey: AWS_SECRET_ACCESS_KEY } }
+      - { key: MALWARE_SCANNER_URL, fromService: { name: ridesads-api, type: web, envVarKey: MALWARE_SCANNER_URL } }
+      - { key: MALWARE_SCANNER_API_KEY, fromService: { name: ridesads-api, type: web, envVarKey: MALWARE_SCANNER_API_KEY } }
+      - { key: MEDIA_PROCESSOR_URL, fromService: { name: ridesads-api, type: web, envVarKey: MEDIA_PROCESSOR_URL } }
+      - { key: MEDIA_PROCESSOR_API_KEY, fromService: { name: ridesads-api, type: web, envVarKey: MEDIA_PROCESSOR_API_KEY } }
+      - { key: EMAIL_PROVIDER_API_KEY, fromService: { name: ridesads-api, type: web, envVarKey: EMAIL_PROVIDER_API_KEY } }
+      - { key: EMAIL_FROM_ADDRESS, fromService: { name: ridesads-api, type: web, envVarKey: EMAIL_FROM_ADDRESS } }
+      - key: DATABASE_URL
+        fromDatabase: { name: ridesads-postgres, property: connectionString }
+      - key: REDIS_URL
+        fromService: { name: ridesads-keyvalue, type: keyvalue, property: connectionString }
+
+  - type: web
+    name: ridesads-admin
+    runtime: node
+    region: oregon
+    plan: starter
+    rootDir: .
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @ridesads/admin-web build
+    startCommand: pnpm --filter @ridesads/admin-web exec next start -p $PORT
+    healthCheckPath: /login
+    autoDeployTrigger: checksPass
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - key: API_INTERNAL_HOSTPORT
+        fromService: { name: ridesads-api, type: web, property: hostport }
+
+databases:
+  - name: ridesads-postgres
+    region: oregon
+    plan: basic-256mb
+    postgresMajorVersion: "15"
+    databaseName: ridesads
+    user: ridesads_app
+    ipAllowList: []
+
+envVarGroups:
+  - name: ridesads-runtime
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: JWT_ACCESS_SECRET, generateValue: true }
+      - { key: JWT_REFRESH_SECRET, generateValue: true }
+      - { key: ACCESS_TOKEN_TTL, value: 15m }
+      - { key: REFRESH_TOKEN_TTL_DAYS, value: "30" }
+      - { key: REQUEST_BODY_LIMIT, value: 1mb }
+      - { key: RATE_LIMIT_AUTH_PER_MINUTE, value: "10" }
+      - { key: RATE_LIMIT_UPLOAD_PER_MINUTE, value: "30" }
+      - { key: RATE_LIMIT_TELEMETRY_PER_MINUTE, value: "300" }
+      - { key: RATE_LIMIT_API_PER_MINUTE, value: "600" }
+      - { key: ACCOUNT_DELETION_GRACE_DAYS, value: "7" }
+      - { key: RAW_TELEMETRY_RETENTION_DAYS, value: "30" }
+      - { key: TERMS_POLICY_VERSION, value: "2026-01" }
+      - { key: PRIVACY_POLICY_VERSION, value: "2026-01" }
+      - { key: METRICS_TOKEN, generateValue: true }
+      - { key: CORS_ORIGINS, value: "http://localhost:3000,http://localhost:3001" }
+      - { key: STORAGE_PROVIDER, value: s3 }
+      - { key: EMAIL_PROVIDER, value: resend }
+      - { key: S3_FORCE_PATH_STYLE, value: "false" }
+      - { key: S3_SERVER_SIDE_ENCRYPTION, value: AES256 }
+      - { key: UBER_PROVIDER, value: disabled }
+      - { key: AD_NETWORK_PROVIDER, value: house }
+      - { key: PAYMENT_PROVIDER, value: mock }
+      - { key: PAYOUT_PROVIDER, value: manual }
+      - { key: REAL_TRANSACTIONS_ENABLED, value: "false" }
+      - { key: GOOGLE_AUTH_ENABLED, value: "false" }
+      - { key: APPLE_AUTH_ENABLED, value: "false" }

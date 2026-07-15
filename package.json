@@ -1,1 +1,34 @@
-{"name":"ridesads","private":true,"packageManager":"pnpm@10.12.1","scripts":{"dev":"turbo dev","build":"turbo build","test":"turbo test","lint":"turbo lint","typecheck":"turbo typecheck","db:generate":"pnpm --filter @ridesads/api prisma:generate","db:migrate":"pnpm --filter @ridesads/api prisma:migrate","db:seed":"pnpm --filter @ridesads/api prisma:seed","demo:reset":"pnpm db:seed","demo:simulate":"pnpm --filter @ridesads/api demo:simulate"},"devDependencies":{"turbo":"^2.5.4","typescript":"^5.8.3"}}
+{
+  "name": "ridesads",
+  "private": true,
+  "packageManager": "pnpm@10.12.1",
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "test": "turbo test",
+    "test:e2e": "playwright test",
+    "lint": "turbo lint",
+    "typecheck": "turbo typecheck",
+    "validate:render": "node scripts/validate-render.mjs",
+    "validate:artifacts": "node scripts/validate-build-artifacts.mjs",
+    "db:generate": "pnpm --filter @ridesads/api prisma:generate",
+    "db:migrate": "pnpm --filter @ridesads/api prisma:migrate",
+    "db:migrate:deploy": "pnpm --filter @ridesads/api prisma:migrate:deploy",
+    "db:seed": "pnpm --filter @ridesads/api prisma:seed",
+    "db:verify": "pnpm --filter @ridesads/api db:verify",
+    "create-admin": "pnpm --filter @ridesads/api create-admin",
+    "privacy:retention": "pnpm --filter @ridesads/api privacy:retention",
+    "load:smoke": "node scripts/load-smoke.mjs",
+    "demo:reset": "pnpm db:seed",
+    "demo:simulate": "pnpm --filter @ridesads/api demo:simulate"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.61.1",
+    "turbo": "^2.5.4",
+    "typescript": "^5.8.3",
+    "yaml": "^2.9.0"
+  }
+}

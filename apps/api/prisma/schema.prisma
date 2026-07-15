@@ -88,6 +88,49 @@ model User {
   driverProfile         DriverProfile?
   advertiserMemberships AdvertiserMember[]
   auditLogs             AuditLog[]         @relation("AuditActor")
+  consents              ConsentRecord[]
+  privacyRequests       PrivacyRequest[]
+  legalHolds            LegalHold[]
+}
+
+model ConsentRecord {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  policy     String
+  version    String
+  acceptedAt DateTime  @default(now())
+  revokedAt  DateTime?
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, policy, acceptedAt])
+}
+
+model PrivacyRequest {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  type        String
+  status      String    @default("PENDING")
+  requestedAt DateTime  @default(now())
+  executeAfter DateTime?
+  completedAt DateTime?
+  failureReason String?
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([status, executeAfter])
+  @@index([userId, requestedAt])
+}
+
+model LegalHold {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String?   @db.Uuid
+  resourceType String?
+  resourceId  String?
+  reason      String
+  active      Boolean   @default(true)
+  createdByUserId String @db.Uuid
+  createdAt   DateTime  @default(now())
+  releasedAt  DateTime?
+  user        User?     @relation(fields: [userId], references: [id])
+  @@index([userId, active])
+  @@index([resourceType, resourceId, active])
 }
 
 model AuthToken {
@@ -276,6 +319,8 @@ model Creative {
   name             String
   format           String
   storageKey       String?
+  processedStorageKey String?
+  thumbnailStorageKey String?
   mimeType         String?
   sizeBytes        Int?
   width            Int?
@@ -559,10 +604,15 @@ model Payment {
   type              String
   idempotencyKey    String     @unique
   failureReason     String?
+  refundOfPaymentId String?    @db.Uuid
   createdAt         DateTime   @default(now())
   updatedAt         DateTime   @updatedAt
   advertiser        Advertiser @relation(fields: [advertiserId], references: [id])
   wallet            Wallet     @relation(fields: [walletId], references: [id])
+  refundOf          Payment?   @relation("PaymentRefunds", fields: [refundOfPaymentId], references: [id], onDelete: Restrict)
+  refunds           Payment[]  @relation("PaymentRefunds")
+
+  @@index([refundOfPaymentId, status])
 }
 
 model Payout {

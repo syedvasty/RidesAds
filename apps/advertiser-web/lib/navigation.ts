@@ -7,4 +7,5 @@ export const advertiserNavigation = [
   { label: 'Billing', href: '/billing' },
   { label: 'Support', href: '/support' },
   { label: 'Settings', href: '/settings' },
+  { label: 'Privacy', href: '/privacy' },
 ] as const;

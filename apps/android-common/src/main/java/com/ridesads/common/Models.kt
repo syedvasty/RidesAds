@@ -20,6 +20,8 @@ import com.squareup.moshi.JsonClass
 @JsonClass(generateAdapter = false) data class DriverProfileRequest(val legalFirstName:String,val legalLastName:String,val phone:String,val ridesharePlatform:String,val agreementAccepted:Boolean,val vehicle:VehicleRequest)
 @JsonClass(generateAdapter = false) data class VehicleRequest(val make:String,val model:String,val year:Int,val color:String,val licensePlate:String,val state:String)
 @JsonClass(generateAdapter = false) data class DriverDocumentRequest(val type:String,val fileName:String,val mimeType:String,val sizeBytes:Int)
+@JsonClass(generateAdapter = false) data class SignedUploadTarget(val method:String,val url:String,val expiresInSeconds:Int,val headers:Map<String,String>,val private:Boolean)
+@JsonClass(generateAdapter = false) data class DriverDocumentRegistration(val document:Map<String,Any?>,val upload:SignedUploadTarget)
 @JsonClass(generateAdapter = false) data class StartRideRequest(val displayDeviceId:String)
 @JsonClass(generateAdapter = false) data class SupportTicketRequest(val category:String,val subject:String,val message:String)
 @JsonClass(generateAdapter = false) data class PairingRequest(val deviceId:String)

@@ -17,11 +17,17 @@ import { FraudModule } from './fraud/fraud.module';
 import { NotificationModule } from './notifications/notification.module';
 import { SupportModule } from './support/support.module';
 import { IntegrationModule } from './integrations/integration.module';
-import { DemoModule } from './demo/demo.module';
 import { validateEnvironment } from './config/environment';
 import { RequestContextMiddleware } from './common/request-context.middleware';
+import { QueueModule } from './queue/queue.module';
+import { StorageModule } from './storage/storage.module';
+import { EmailModule } from './email/email.module';
+import { DistributedRateLimitMiddleware } from './common/distributed-rate-limit.middleware';
+import { MediaModule } from './media/media.module';
+import { PrivacyModule } from './privacy/privacy.module';
+import { MetricsService } from './common/metrics.service';
 
-@Module({ imports: [ConfigModule.forRoot({ isGlobal: true, envFilePath: ['.env', '../../.env'], validate: validateEnvironment }), AuthModule, DriverModule, AdminModule, DeviceModule, AdvertiserModule, CampaignModule, GeofenceModule, DisplayModule, FinanceModule, OfferModule, FraudModule, NotificationModule, SupportModule, IntegrationModule, SessionModule, DemoModule], controllers: [HealthController], providers: [PrismaService], exports: [PrismaService] })
+@Module({ imports: [ConfigModule.forRoot({ isGlobal: true, envFilePath: ['.env', '../../.env'], validate: validateEnvironment }), StorageModule, MediaModule, PrivacyModule, EmailModule, AuthModule, DriverModule, AdminModule, DeviceModule, AdvertiserModule, CampaignModule, GeofenceModule, DisplayModule, FinanceModule, OfferModule, FraudModule, NotificationModule, SupportModule, IntegrationModule, SessionModule, QueueModule], controllers: [HealthController], providers: [PrismaService, DistributedRateLimitMiddleware, MetricsService], exports: [PrismaService] })
 export class AppModule implements NestModule {
-  configure(consumer: MiddlewareConsumer) { consumer.apply(RequestContextMiddleware).forRoutes('*'); }
+  configure(consumer: MiddlewareConsumer) { consumer.apply(DistributedRateLimitMiddleware, RequestContextMiddleware).forRoutes('*'); }
 }

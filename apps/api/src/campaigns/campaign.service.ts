@@ -4,10 +4,12 @@ import { randomUUID } from 'node:crypto';
 import { AddTargetingRuleDto, AttachCreativeDto, CreateCampaignDto, CreateCreativeDto, UpdateCampaignDto } from './campaign.dto';
 import { validateCreative } from './creative-spec';
 import type { Prisma } from '@prisma/client';
+import { StorageService } from '../storage/storage.service';
+import { QueueService } from '../queue/queue.service';
 
 @Injectable()
 export class CampaignService {
-  constructor(private readonly db: PrismaService) {}
+  constructor(private readonly db: PrismaService, private readonly storage: StorageService, private readonly queue?: QueueService) {}
   async list(userId: string) {
     const membership = await this.membership(userId);
     return this.db.campaign.findMany({ where: { advertiserId: membership.advertiserId }, include: { creatives: { include: { creative: true } }, targetingRules: true }, orderBy: { updatedAt: 'desc' } });
@@ -37,8 +39,16 @@ export class CampaignService {
     const membership = await this.membership(userId, true);
     validateCreative(dto);
     const storageKey = ['STATIC_IMAGE','SHORT_VIDEO'].includes(dto.format) ? `advertisers/${membership.advertiserId}/creatives/${randomUUID()}` : null;
-    const creative = await this.db.creative.create({ data: { advertiserId: membership.advertiserId, name: dto.name, format: dto.format, storageKey, mimeType: dto.mimeType, sizeBytes: dto.sizeBytes, width: dto.width, height: dto.height, durationSeconds: dto.durationSeconds, destinationUrl: dto.destinationUrl } });
-    return { creative, upload: storageKey ? { method: 'PUT', url: `${process.env.S3_ENDPOINT ?? 'http://localhost:9000'}/${process.env.S3_BUCKET ?? 'ridesads-private'}/${storageKey}`, expiresInSeconds: 900, mock: true } : null };
+    const creative = await this.db.creative.create({ data: { advertiserId: membership.advertiserId, name: dto.name, format: dto.format, storageKey, mimeType: dto.mimeType, sizeBytes: dto.sizeBytes, width: dto.width, height: dto.height, durationSeconds: dto.durationSeconds, destinationUrl: dto.destinationUrl, moderationStatus: storageKey ? 'QUARANTINED' : 'NOT_REQUIRED' } });
+    return { creative, upload: storageKey ? await this.storage.signedUpload(storageKey, dto.mimeType!, dto.sizeBytes!) : null };
+  }
+  async completeCreativeUpload(userId: string, id: string) {
+    const membership = await this.membership(userId, true);
+    const creative = await this.db.creative.findFirst({ where: { id, advertiserId: membership.advertiserId } });
+    if (!creative?.storageKey || !creative.mimeType || !creative.sizeBytes) throw new BadRequestException('Creative has no pending media upload');
+    const object = await this.storage.inspect(creative.storageKey);
+    if (object.sizeBytes !== creative.sizeBytes || object.contentType !== creative.mimeType) throw new BadRequestException('Uploaded media metadata does not match the creative');
+    if(!this.queue)throw new BadRequestException('Media queue is unavailable');const updated=await this.db.creative.update({ where: { id }, data: { moderationStatus: 'QUEUED_FOR_SCAN' } }); await this.queue.enqueue('MEDIA_INSPECTION',{subjectType:'CREATIVE',subjectId:id},`media:creative:${id}`); return updated;
   }
   async attachCreative(userId: string, campaignId: string, dto: AttachCreativeDto) {
     const campaign = await this.ownedCampaign(userId, campaignId, true);

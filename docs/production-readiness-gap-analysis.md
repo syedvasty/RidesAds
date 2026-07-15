@@ -2,6 +2,8 @@
 
 Assessment date: 2026-07-11. Scope: the local RidesAds monorepo. This is an evidence-based baseline, not a launch approval.
 
+> Update, 2026-07-12: the static-portal, synchronous-session, placeholder-upload, missing-worker, and missing-root-Android-build findings below have been materially addressed. The document is retained as historical baseline evidence; use `docs/production-readiness.md` for the current release view.
+
 ## Executive assessment
 
 The backend MVP has meaningful domain coverage and a repeatable demo design, but the system is not staging-ready or production-ready. The largest launch blockers are static web shells, an incomplete Driver app, unverified Android builds, synchronous processing, placeholder storage, incomplete browser/session security, limited integration/concurrency testing, and missing operational controls. External providers and real transactions must remain disabled.

@@ -2,7 +2,7 @@ import type { NextRequest, NextResponse } from 'next/server';
 
 export const ACCESS_COOKIE = 'ridesads_admin_access';
 export const REFRESH_COOKIE = 'ridesads_admin_refresh';
-export const apiBaseUrl = process.env.API_INTERNAL_URL ?? 'http://localhost:4000/api/v1';
+export const apiBaseUrl = process.env.API_INTERNAL_URL ?? (process.env.API_INTERNAL_HOSTPORT ? `http://${process.env.API_INTERNAL_HOSTPORT}/api/v1` : 'http://localhost:4000/api/v1');
 type Tokens = { accessToken: string; refreshToken: string; expiresIn: number };
 const options = { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict' as const, path: '/' };
 

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Put, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -14,5 +14,6 @@ export class DriverController {
   @Get() getMe(@CurrentUser() user: AuthenticatedUser) { return this.drivers.getMe(user.id); }
   @Put() updateMe(@CurrentUser() user: AuthenticatedUser, @Body() dto: UpdateDriverProfileDto) { return this.drivers.updateMe(user.id, dto); }
   @Post('documents') addDocument(@CurrentUser() user: AuthenticatedUser, @Body() dto: AddDriverDocumentDto) { return this.drivers.addDocument(user.id, dto); }
+  @Post('documents/:id/upload-complete') completeDocument(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) { return this.drivers.completeDocument(user.id, id); }
   @Post('verification/submit') submit(@CurrentUser() user: AuthenticatedUser) { return this.drivers.submit(user.id); }
 }
