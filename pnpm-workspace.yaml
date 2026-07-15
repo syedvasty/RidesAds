@@ -3,6 +3,8 @@ packages:
   - apps/advertiser-web
   - apps/admin-web
   - packages/*
+overrides:
+  postcss: 8.5.10
 onlyBuiltDependencies:
   - '@prisma/client'
   - '@prisma/engines'
@@ -18,5 +20,6 @@ allowBuilds:
   '@scarf/scarf': set this to true or false
   argon2: set this to true or false
   esbuild: set this to true or false
+  msgpackr-extract: false
   prisma: set this to true or false
   sharp: set this to true or false

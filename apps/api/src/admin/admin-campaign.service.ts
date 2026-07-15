@@ -2,14 +2,15 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import type { CampaignStatus } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { ReviewCampaignDto, ReviewCreativeDto } from './admin-campaign.dto';
+import { StorageService } from '../storage/storage.service';
 
 const CAMPAIGN_TRANSITIONS: Partial<Record<CampaignStatus, CampaignStatus[]>> = { SUBMITTED: ['UNDER_REVIEW','APPROVED','REJECTED'], UNDER_REVIEW: ['APPROVED','REJECTED'] };
 export const canReviewCampaign = (from: CampaignStatus, to: CampaignStatus) => CAMPAIGN_TRANSITIONS[from]?.includes(to) ?? false;
 
 @Injectable()
 export class AdminCampaignService {
-  constructor(private readonly db: PrismaService) {}
-  queue() { return this.db.campaign.findMany({ where: { status: { in: ['SUBMITTED','UNDER_REVIEW'] } }, include: { advertiser: true, creatives: { include: { creative: true } }, targetingRules: true, history: true }, orderBy: { submittedAt: 'asc' } }); }
+  constructor(private readonly db: PrismaService, private readonly storage?: StorageService) {}
+  async queue() { const campaigns=await this.db.campaign.findMany({ where: { status: { in: ['SUBMITTED','UNDER_REVIEW'] } }, include: { advertiser: true, creatives: { include: { creative: true } }, targetingRules: true, history: true }, orderBy: { submittedAt: 'asc' } }); return Promise.all(campaigns.map(async campaign=>({...campaign,creatives:await Promise.all(campaign.creatives.map(async item=>({...item,creative:{...item.creative,mediaUrl:item.creative.storageKey&&this.storage?(await this.storage.signedDownload(item.creative.storageKey)).url:null}})))}))); }
   async reviewCampaign(id: string, actorUserId: string, dto: ReviewCampaignDto) {
     const campaign = await this.db.campaign.findUnique({ where: { id }, include: { creatives: { include: { creative: true } } } });
     if (!campaign) throw new NotFoundException('Campaign not found');
@@ -26,6 +27,7 @@ export class AdminCampaignService {
   async reviewCreative(id: string, actorUserId: string, dto: ReviewCreativeDto) {
     const creative = await this.db.creative.findUnique({ where: { id } });
     if (!creative) throw new NotFoundException('Creative not found');
+    if (dto.status === 'APPROVED' && creative.storageKey && creative.moderationStatus !== 'CLEAN') throw new BadRequestException('Media has not passed security processing');
     if (dto.status === 'REJECTED' && !dto.reason) throw new BadRequestException('A rejection reason is required');
     return this.db.$transaction(async tx => {
       const updated = await tx.creative.update({ where: { id }, data: { approvalStatus: dto.status, moderationStatus: 'REVIEWED', reviewReason: dto.reason ?? null } });

@@ -10,5 +10,6 @@ import { AdminSessionService } from './admin-session.service';
 import { FinanceModule } from '../finance/finance.module';
 import { AdminReportingController } from './admin-reporting.controller';
 import { AdminReportingService } from './admin-reporting.service';
-@Module({ imports: [AuthModule,FinanceModule], controllers: [AdminVerificationController, AdminCampaignController, AdminSessionController,AdminReportingController], providers: [AdminVerificationService, AdminCampaignService, AdminSessionService,AdminReportingService, PrismaService] })
+import { AdminQueueController } from './admin-queue.controller';
+@Module({ imports: [AuthModule,FinanceModule], controllers: [AdminVerificationController, AdminCampaignController, AdminSessionController,AdminReportingController,AdminQueueController], providers: [AdminVerificationService, AdminCampaignService, AdminSessionService,AdminReportingService, PrismaService] })
 export class AdminModule {}

@@ -4,6 +4,7 @@ import { hash, verify } from 'argon2';
 import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from '../prisma.service';
 import { LoginDto, RegisterDto } from './dto';
+import { EmailService } from '../email/email.service';
 
 const normalize = (email: string) => email.trim().toLowerCase();
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -13,7 +14,7 @@ const lockDurationMs = 15 * 60_000;
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly db: PrismaService, private readonly jwt: JwtService) {}
+  constructor(private readonly db: PrismaService, private readonly jwt: JwtService, private readonly email?: EmailService) {}
 
   async register(dto: RegisterDto) {
     const email = normalize(dto.email);
@@ -60,6 +61,28 @@ export class AuthService {
 
   async logout(raw: string) { await this.db.refreshToken.updateMany({ where: { tokenHash: digest(raw), revokedAt: null }, data: { revokedAt: new Date() } }); }
 
+  async sessions(userId: string) {
+    return this.db.refreshToken.findMany({
+      where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
+      select: { id: true, createdAt: true, expiresAt: true, rotatedFromId: true },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
+  }
+
+  async revokeSession(userId: string, id: string) {
+    const result = await this.db.refreshToken.updateMany({ where: { id, userId, revokedAt: null }, data: { revokedAt: new Date() } });
+    if (result.count) await this.db.auditLog.create({ data: { actorUserId: userId, action: 'SESSION_REVOKED', resourceType: 'RefreshToken', resourceId: id } });
+  }
+
+  async revokeAllSessions(userId: string) {
+    await this.db.$transaction([
+      this.db.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } }),
+      this.db.user.update({ where: { id: userId }, data: { sessionVersion: { increment: 1 } } }),
+      this.db.auditLog.create({ data: { actorUserId: userId, action: 'ALL_SESSIONS_REVOKED', resourceType: 'User', resourceId: userId } }),
+    ]);
+  }
+
   async requestEmailVerification(email: string) {
     const user = await this.db.user.findUnique({ where: { email: normalize(email) } });
     if (user && !user.emailVerifiedAt && user.status !== 'SUSPENDED') await this.createAuthToken(user.id, user.email, 'EMAIL_VERIFICATION', 24 * 60 * 60_000);
@@ -100,13 +123,19 @@ export class AuthService {
 
   private async createAuthToken(userId: string, email: string, purpose: string, ttlMs: number) {
     const raw = randomBytes(32).toString('base64url');
-    await this.db.$transaction(async tx => {
+    const pending = await this.db.$transaction(async tx => {
       await tx.authToken.deleteMany({ where: { userId, purpose, usedAt: null } });
       await tx.authToken.create({ data: { userId, purpose, tokenHash: digest(raw), expiresAt: new Date(Date.now() + ttlMs) } });
-      const baseUrl = process.env.ADVERTISER_PUBLIC_URL ?? 'http://localhost:3000';
+      const baseUrl = process.env.ADVERTISER_PUBLIC_URL ?? (process.env.ADVERTISER_PUBLIC_HOST ? `https://${process.env.ADVERTISER_PUBLIC_HOST}` : 'http://localhost:3000');
       const route = purpose === 'PASSWORD_RESET' ? 'reset-password' : 'verify-email';
-      await tx.notification.create({ data: { userId, type: purpose, channel: 'EMAIL', status: 'PENDING', payload: { email, actionUrl: `${baseUrl}/${route}?token=${encodeURIComponent(raw)}` } } });
+      const payload = { email, actionUrl: `${baseUrl}/${route}?token=${encodeURIComponent(raw)}` };
+      const notification = await tx.notification.create({ data: { userId, type: purpose, channel: 'EMAIL', status: 'PENDING', payload } });
+      return { notification, payload };
     });
+    if (this.email) {
+      try { const delivered = await this.email.send({ email, type: purpose, payload: pending.payload }); await this.db.notification.update({ where: { id: pending.notification.id }, data: { status: 'DELIVERED', providerMessageId: delivered.messageId, deliveredAt: new Date() } }); }
+      catch (error) { await this.db.notification.update({ where: { id: pending.notification.id }, data: { status: 'FAILED', failureReason: error instanceof Error ? error.message : 'Email delivery failed' } }); }
+    }
   }
 
   private async recordFailedLogin(userId: string, currentAttempts: number) {

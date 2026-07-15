@@ -8,4 +8,10 @@ export const adminNavigation = [
   { label: 'Support', href: '/support' },
   { label: 'Audit logs', href: '/audit' },
   { label: 'Integrations', href: '/integrations' },
+  { label: 'Devices', href: '/devices' },
+  { label: 'Advertisers', href: '/advertisers' },
+  { label: 'Reports', href: '/reports' },
+  { label: 'Settings', href: '/settings' },
+  { label: 'Privacy', href: '/privacy' },
+  { label: 'Job queue', href: '/queue' },
 ] as const;

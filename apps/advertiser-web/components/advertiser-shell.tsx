@@ -1,0 +1,9 @@
+'use client';
+import Link from 'next/link';
+import { useEffect,useState } from 'react';
+import { advertiserNavigation } from '../lib/navigation';
+function Connectivity(){const[online,setOnline]=useState(true);useEffect(()=>{const update=()=>setOnline(navigator.onLine);update();addEventListener('online',update);addEventListener('offline',update);return()=>{removeEventListener('online',update);removeEventListener('offline',update)}},[]);return online?null:<div className="offline-banner" role="status">You are offline. Saved data remains visible; changes require a connection.</div>}
+export function AdvertiserShell({ children, active }: { children: React.ReactNode; active: string }) { return <main className="app-shell"><aside><div className="brand"><span>RA</span> RidesAds</div><nav aria-label="Advertiser navigation">{advertiserNavigation.map(item => <Link key={item.href} href={item.href} className={item.href === active ? 'active' : undefined}>{item.label}</Link>)}</nav></aside><section><Connectivity/>{children}</section></main>; }
+export function PageStatus({ text, retry }: { text: string; retry?: () => void }) { return <main className="centered"><div className="status-card" role="status" aria-live="polite"><h1>{text}</h1>{retry && <button onClick={retry}>Try again</button>}</div></main>; }
+export async function portalRequest<T>(path: string, init?: RequestInit): Promise<T> { const response = await fetch(`/api/advertiser/${path}`, init); if (response.status === 401) throw new Error('AUTHENTICATION_REQUIRED'); const payload = response.status === 204 ? null : await response.json(); if (!response.ok) throw new Error(payload?.message ?? 'Request failed'); return payload as T; }
+export const money = (cents: number) => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);

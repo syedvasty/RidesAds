@@ -3,6 +3,7 @@ import { hash } from 'argon2';
 import { createHash } from 'node:crypto';
 
 const db = new PrismaClient();
+if (process.env.NODE_ENV === 'production') throw new Error('Demo seed is disabled in production');
 const IDS = {
   driverProfile: '10000000-0000-4000-8000-000000000001',
   vehicle: '20000000-0000-4000-8000-000000000001',
