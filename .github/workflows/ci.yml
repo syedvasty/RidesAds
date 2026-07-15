@@ -99,7 +99,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: android-actions/setup-android@v3
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
       - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - run: chmod +x gradlew
       - run: ./gradlew :common:test :driver:testStagingDebugUnitTest :display:testStagingDebugUnitTest :driver:assembleStagingDebug :display:assembleStagingDebug :driver:assembleProductionRelease :display:assembleProductionRelease lint
