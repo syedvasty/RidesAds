@@ -31,7 +31,7 @@ jobs:
     needs: typescript
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
       - run: docker build -f infrastructure/docker/api.Dockerfile -t ridesads-api:ci .
       - run: docker build -f infrastructure/docker/web.Dockerfile --build-arg APP=advertiser-web -t ridesads-advertiser-web:ci .
       - run: docker build -f infrastructure/docker/web.Dockerfile --build-arg APP=admin-web -t ridesads-admin-web:ci .
