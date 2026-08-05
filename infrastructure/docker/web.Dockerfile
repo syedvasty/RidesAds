@@ -1,5 +1,5 @@
 ARG APP=advertiser-web
-FROM node:22-bookworm-slim AS build
+FROM node:25-bookworm-slim AS build
 ARG APP
 RUN corepack enable
 WORKDIR /app
@@ -9,7 +9,7 @@ RUN pnpm install --frozen-lockfile
 COPY apps/${APP} apps/${APP}
 RUN pnpm --filter @ridesads/${APP} build
 ENV APP_NAME=${APP}
-FROM node:22-bookworm-slim AS runtime
+FROM node:25-bookworm-slim AS runtime
 ARG APP
 ENV NODE_ENV=production APP_NAME=${APP}
 WORKDIR /app
